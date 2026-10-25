@@ -583,6 +583,19 @@ export function MatchCard({
           VS
         </div>
       )}
+      {played && data.penalties ? (
+        <div
+          style={{
+            display: "flex",
+            marginTop: 10,
+            fontSize: variant === "wide" ? 26 : variant === "square" ? 28 : 36,
+            fontWeight: 700,
+            color: MUTED,
+          }}
+        >
+          {data.penalties}
+        </div>
+      ) : null}
     </div>
   );
 

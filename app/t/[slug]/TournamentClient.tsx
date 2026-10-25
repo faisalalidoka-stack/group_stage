@@ -94,6 +94,10 @@ type MatchRow = {
   location: string | null;
   referee_name: string | null;
   mvp_player_id: string | null;
+  /** Present once phase6.sql has been applied. */
+  home_penalties?: number | null;
+  away_penalties?: number | null;
+  bracket_slot?: number | null;
 };
 
 type GoalRow = {
@@ -126,6 +130,7 @@ type PublicMatch = Match & {
 type Tab =
   | "standings"
   | "fixtures"
+  | "knockout"
   | "lineups"
   | "leaders"
   | "gallery";
@@ -207,6 +212,9 @@ function mapMatch(
     location: row.location,
     refereeName: row.referee_name,
     mvpPlayerId: row.mvp_player_id,
+    homePenalties: row.home_penalties ?? null,
+    awayPenalties: row.away_penalties ?? null,
+    bracketSlot: row.bracket_slot ?? null,
     homeTeam,
     awayTeam,
   };
@@ -436,9 +444,7 @@ export default function TournamentClient({
 
           supabase
             .from("matches")
-            .select(
-              "id, tournament_id, home_team_id, away_team_id, home_score, away_score, status, stage, round_number, scheduled_at, location, referee_name, mvp_player_id"
-            )
+            .select("*")
             .eq("tournament_id", tournament.id)
             .order("round_number")
             .order("scheduled_at", {
@@ -839,6 +845,11 @@ export default function TournamentClient({
     return Array.from(groups.entries());
   }, [matches]);
 
+  const knockoutMatches = useMemo(
+    () => matches.filter((match) => match.stage !== "GROUP"),
+    [matches]
+  );
+
   const finishedMatches = matches.filter(
     (match) =>
       match.status === "FINISHED"
@@ -1001,6 +1012,18 @@ export default function TournamentClient({
             Fixtures & Results
           </TabButton>
 
+          {knockoutMatches.length > 0 && (
+            <TabButton
+              active={
+                activeTab === "knockout"
+              }
+              onClick={() =>
+                setActiveTab("knockout")
+              }
+            >
+              Knockout
+            </TabButton>
+          )}
           <TabButton
             active={
               activeTab === "lineups"
@@ -1173,7 +1196,17 @@ export default function TournamentClient({
                     <div key={round}>
                       <div className="mb-3 flex items-center gap-2">
                         <span className="rounded-full bg-slate-900 px-3 py-1 text-xs font-bold uppercase tracking-wide text-white">
-                          Round {round}
+                          {roundMatches.every(
+                            (m) => m.stage !== "GROUP"
+                          )
+                            ? Array.from(
+                                new Set(
+                                  roundMatches.map((m) =>
+                                    stageLabel(m.stage)
+                                  )
+                                )
+                              ).join(" & ")
+                            : `Round ${round}`}
                         </span>
                       </div>
 
@@ -1196,6 +1229,12 @@ export default function TournamentClient({
           </section>
         )}
 
+        {activeTab === "knockout" && (
+          <KnockoutBracket
+            matches={knockoutMatches}
+            slug={slug}
+          />
+        )}
         {activeTab === "lineups" && (
           <section>
             <SectionTitle
@@ -1558,6 +1597,13 @@ function MatchCard({
                 -
               </span>
               {match.awayScore}
+              {match.homePenalties != null &&
+                match.awayPenalties != null && (
+                  <div className="mt-1 text-xs font-semibold text-slate-500">
+                    ({match.homePenalties}-
+                    {match.awayPenalties} pens)
+                  </div>
+                )}
             </div>
           ) : (
             <div className="text-sm font-bold text-slate-400">
@@ -1603,6 +1649,93 @@ function MatchCard({
         </Link>
       </div>
     </div>
+  );
+}
+
+function KnockoutBracket({
+  matches,
+  slug,
+}: {
+  matches: PublicMatch[];
+  slug: string;
+}) {
+  const bySlot = (a: PublicMatch, b: PublicMatch) =>
+    (a.bracketSlot ?? 0) - (b.bracketSlot ?? 0);
+
+  const semis = matches
+    .filter((m) => m.stage === "SEMI_FINAL")
+    .sort(bySlot);
+  const final = matches.find((m) => m.stage === "FINAL");
+  const third = matches.find((m) => m.stage === "THIRD_PLACE");
+
+  let champion: Team | null = null;
+
+  if (final && final.status === "FINISHED") {
+    const homeWon =
+      final.homeScore !== final.awayScore
+        ? final.homeScore > final.awayScore
+        : (final.homePenalties ?? 0) > (final.awayPenalties ?? 0);
+
+    champion = homeWon ? final.homeTeam : final.awayTeam;
+  }
+
+  return (
+    <section>
+      <SectionTitle
+        icon={<Trophy className="h-5 w-5" />}
+        title="Knockout Stage"
+      />
+      {champion && (
+        <div className="mb-6 rounded-2xl border border-yellow-300 bg-yellow-50 px-5 py-4 text-center">
+          <p className="text-xs font-bold uppercase tracking-wide text-yellow-700">
+            Champions
+          </p>
+          <p className="mt-1 text-2xl font-black text-slate-900">
+            {champion.name}
+          </p>
+        </div>
+      )}
+      <div className="space-y-6">
+        {semis.length > 0 && (
+          <div>
+            <h3 className="mb-3 text-sm font-bold uppercase tracking-wide text-slate-500">
+              Semi-finals
+            </h3>
+            <div className="grid gap-3 md:grid-cols-2">
+              {semis.map((match) => (
+                <MatchCard
+                  key={match.id}
+                  match={match}
+                  slug={slug}
+                />
+              ))}
+            </div>
+          </div>
+        )}
+        {final ? (
+          <div>
+            <h3 className="mb-3 text-sm font-bold uppercase tracking-wide text-slate-500">
+              Final
+            </h3>
+            <MatchCard match={final} slug={slug} />
+          </div>
+        ) : (
+          semis.length > 0 && (
+            <p className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-8 text-center text-sm text-slate-500">
+              The final will appear once both semi-finals are finished.
+            </p>
+          )
+        )}
+        {third && (
+          <div>
+            <h3 className="mb-3 text-sm font-bold uppercase tracking-wide text-slate-500">
+              Third place
+            </h3>
+            <MatchCard match={third} slug={slug} />
+          </div>
+        )}
+      </div>
+    </section>
   );
 }
 

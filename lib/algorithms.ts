@@ -78,8 +78,10 @@ export function calculateStandings(
     standings.map((team) => [team.id, team])
   );
 
+  // The group table counts group matches only; knockout results never feed it.
   const completedMatches = matches.filter(
-    (match) => match.status === "FINISHED"
+    (match) =>
+      match.status === "FINISHED" && match.stage === "GROUP"
   );
 
   for (const match of completedMatches) {

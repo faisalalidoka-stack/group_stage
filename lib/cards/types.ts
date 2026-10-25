@@ -44,6 +44,8 @@ export type MatchCardData = {
   away: CardTeam;
   homeScore: number;
   awayScore: number;
+  /** e.g. "4-3 on penalties"; null unless a shootout decided the match. */
+  penalties: string | null;
   kickoff: string | null;
   location: string | null;
   host: string;

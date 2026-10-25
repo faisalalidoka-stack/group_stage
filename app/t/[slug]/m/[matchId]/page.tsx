@@ -180,6 +180,13 @@ export default async function MatchPage({ params }: Props) {
                   Full time
                 </p>
               )}
+              {match.home_penalties != null &&
+                match.away_penalties != null && (
+                  <p className="mt-1 text-sm font-semibold text-slate-300">
+                    {match.home_penalties}-{match.away_penalties} on
+                    penalties
+                  </p>
+                )}
             </div>
 
             <div className="flex w-1/3 flex-col items-center text-center">

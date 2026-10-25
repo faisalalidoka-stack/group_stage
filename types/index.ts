@@ -67,6 +67,11 @@ export interface Match {
   location: string | null;
   refereeName: string | null;
   mvpPlayerId: string | null;
+  /** Penalty shootout score. Set only on a finished knockout match that ended level. */
+  homePenalties?: number | null;
+  awayPenalties?: number | null;
+  /** 1 or 2 for the two semi-finals; 1 for the final and third-place match. */
+  bracketSlot?: number | null;
   homeTeam?: Team;
   awayTeam?: Team;
 }

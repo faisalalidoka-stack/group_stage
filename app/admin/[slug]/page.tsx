@@ -19,6 +19,8 @@ import {
 
 import { supabase } from "@/lib/supabase";
 import GalleryManager from "@/components/admin/GalleryManager";
+import KnockoutManager from "@/components/admin/KnockoutManager";
+import { knockoutStageName } from "@/lib/knockout";
 import SquadManager from "@/components/squad/SquadManager";
 import RegistrationManager from "@/components/squad/RegistrationManager";
 import LineupStudio from "@/components/lineup/LineupStudio";
@@ -42,6 +44,10 @@ type Match = {
   location: string | null;
   referee_name: string | null;
   mvp_player_id: string | null;
+  /** Absent until phase6.sql has been applied. */
+  home_penalties?: number | null;
+  away_penalties?: number | null;
+  bracket_slot?: number | null;
 };
 
 type Goal = {
@@ -75,6 +81,8 @@ type MatchEditor = {
   refereeName: string;
   scheduledAt: string;
   mvpPlayerId: string;
+  homePenalties: string;
+  awayPenalties: string;
 };
 
 type GoalEditor = {
@@ -109,7 +117,7 @@ export default function AdminPage() {
   const [editingGoals, setEditingGoals] = useState<GoalEditor[]>([]);
 
   const [activeTab, setActiveTab] = useState<
-  "fixtures" | "teams" | "lineups" | "registration" | "share" | "settings" | "gallery"
+  "fixtures" | "knockout" | "teams" | "lineups" | "registration" | "share" | "settings" | "gallery"
 >("fixtures");
   const [pendingSubmissions, setPendingSubmissions] = useState(0);
   const teamMap = useMemo(() => {
@@ -287,6 +295,10 @@ export default function AdminPage() {
         ? formatDateTimeLocal(match.scheduled_at)
         : "",
       mvpPlayerId: match.mvp_player_id ?? "",
+      homePenalties:
+        match.home_penalties != null ? String(match.home_penalties) : "",
+      awayPenalties:
+        match.away_penalties != null ? String(match.away_penalties) : "",
     });
 
     setEditingGoals(
@@ -404,25 +416,38 @@ export default function AdminPage() {
         );
       }
 
-      const { error: saveError } = await supabase.rpc(
-        "save_match_result",
-        {
-          p_match_id: match.id,
-          p_home: editingMatch.homeScore,
-          p_away: editingMatch.awayScore,
-          p_status: editingMatch.status,
-          p_location: editingMatch.location.trim() || null,
-          p_referee: editingMatch.refereeName.trim() || null,
-          p_scheduled: editingMatch.scheduledAt
-            ? new Date(editingMatch.scheduledAt).toISOString()
-            : null,
-          p_mvp: editingMatch.mvpPlayerId || null,
-          p_goals: validGoals.map((goal) => ({
-            player_id: goal.playerId,
-            minute: goal.minute,
-          })),
-        }
-      );
+      const isKnockout = match.stage !== "GROUP";
+
+      const resultArgs = {
+        p_match_id: match.id,
+        p_home: editingMatch.homeScore,
+        p_away: editingMatch.awayScore,
+        p_status: editingMatch.status,
+        p_location: editingMatch.location.trim() || null,
+        p_referee: editingMatch.refereeName.trim() || null,
+        p_scheduled: editingMatch.scheduledAt
+          ? new Date(editingMatch.scheduledAt).toISOString()
+          : null,
+        p_mvp: editingMatch.mvpPlayerId || null,
+        p_goals: validGoals.map((goal) => ({
+          player_id: goal.playerId,
+          minute: goal.minute,
+        })),
+      };
+
+      const { error: saveError } = isKnockout
+        ? await supabase.rpc("save_knockout_result", {
+            ...resultArgs,
+            p_home_pens:
+              editingMatch.homePenalties === ""
+                ? null
+                : Number(editingMatch.homePenalties),
+            p_away_pens:
+              editingMatch.awayPenalties === ""
+                ? null
+                : Number(editingMatch.awayPenalties),
+          })
+        : await supabase.rpc("save_match_result", resultArgs);
 
       if (saveError) {
         throw new Error(saveError.message);
@@ -677,6 +702,16 @@ export default function AdminPage() {
           </button>
 
           <button
+            onClick={() => setActiveTab("knockout")}
+            className={`whitespace-nowrap border-b-2 px-4 py-3 text-sm font-semibold ${
+              activeTab === "knockout"
+                ? "border-emerald-400 text-emerald-400"
+                : "border-transparent text-gray-500"
+            }`}
+          >
+            Knockout
+          </button>
+          <button
             onClick={() => setActiveTab("teams")}
             className={`whitespace-nowrap border-b-2 px-4 py-3 text-sm font-semibold ${
               activeTab === "teams"
@@ -764,7 +799,15 @@ export default function AdminPage() {
                     />
 
                     <h2 className="text-lg font-bold">
-                      Round {round}
+                      {roundMatches.every((m) => m.stage !== "GROUP")
+                        ? Array.from(
+                            new Set(
+                              roundMatches.map((m) =>
+                                knockoutStageName(m.stage)
+                              )
+                            )
+                          ).join(" & ")
+                        : `Round ${round}`}
                     </h2>
                   </div>
 
@@ -798,7 +841,9 @@ export default function AdminPage() {
                             </span>
 
                             <span className="text-xs text-gray-500">
-                              {match.stage}
+                              {match.stage === "GROUP"
+                                ? "GROUP"
+                                : knockoutStageName(match.stage)}
                             </span>
                           </div>
 
@@ -816,6 +861,13 @@ export default function AdminPage() {
                                 -
                               </span>
                               {match.away_score}
+                              {match.home_penalties != null &&
+                                match.away_penalties != null && (
+                                  <p className="mt-1 text-center text-xs font-medium text-gray-500">
+                                    ({match.home_penalties}-
+                                    {match.away_penalties} pens)
+                                  </p>
+                                )}
                             </div>
 
                             <div className="text-center">
@@ -900,6 +952,16 @@ export default function AdminPage() {
               )
             )}
           </section>
+        )}
+
+        {activeTab === "knockout" && (
+          <KnockoutManager
+            tournamentId={tournament.id}
+            teams={teams}
+            matches={matches}
+            onChanged={() => loadDashboard(true)}
+            onOpenFixtures={() => setActiveTab("fixtures")}
+          />
         )}
 
         {activeTab === "teams" && (
@@ -1145,6 +1207,46 @@ export default function AdminPage() {
               />
             </div>
 
+            {/* Penalty shootout (knockout matches that end level) */}
+            {editingMatch.match.stage !== "GROUP" &&
+              editingMatch.status === "FINISHED" &&
+              editingMatch.homeScore === editingMatch.awayScore && (
+                <div className="mt-5 rounded-xl border border-yellow-400/20 bg-yellow-400/10 p-4">
+                  <p className="text-sm font-semibold text-yellow-200">
+                    Level after full time: enter the penalty shootout
+                  </p>
+                  <div className="mt-3 grid grid-cols-2 gap-3">
+                    <input
+                      type="number"
+                      min="0"
+                      value={editingMatch.homePenalties}
+                      onChange={(e) =>
+                        setEditingMatch((current) =>
+                          current
+                            ? { ...current, homePenalties: e.target.value }
+                            : current
+                        )
+                      }
+                      placeholder="Home pens"
+                      className="w-full rounded-xl border border-white/10 bg-black/30 px-4 py-3 text-center text-lg font-bold outline-none focus:border-emerald-400"
+                    />
+                    <input
+                      type="number"
+                      min="0"
+                      value={editingMatch.awayPenalties}
+                      onChange={(e) =>
+                        setEditingMatch((current) =>
+                          current
+                            ? { ...current, awayPenalties: e.target.value }
+                            : current
+                        )
+                      }
+                      placeholder="Away pens"
+                      className="w-full rounded-xl border border-white/10 bg-black/30 px-4 py-3 text-center text-lg font-bold outline-none focus:border-emerald-400"
+                    />
+                  </div>
+                </div>
+              )}
             {/* Goals */}
             <div className="mt-7 border-t border-white/10 pt-6">
               <div className="flex items-center justify-between">

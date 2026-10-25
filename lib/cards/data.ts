@@ -304,6 +304,10 @@ export async function getMatchCardData(
     away: awayTeam,
     homeScore: match.home_score ?? 0,
     awayScore: match.away_score ?? 0,
+    penalties:
+      match.home_penalties != null && match.away_penalties != null
+        ? `${match.home_penalties}-${match.away_penalties} on penalties`
+        : null,
     kickoff: formatKickoff(match.scheduled_at),
     location: match.location ?? null,
     host: new URL(getServerSiteUrl()).host,
