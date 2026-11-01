@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
   CheckCircle2,
@@ -59,6 +60,9 @@ export default function RegisterPage() {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const [sentCount, setSentCount] = useState<number | null>(null);
+  // Photos already uploaded in this visit, so a retry after an error does not
+  // upload (and store) the same picture again.
+  const uploaded = useRef<Map<string, string>>(new Map());
 
   useEffect(() => {
     let active = true;
@@ -159,9 +163,20 @@ export default function RegisterPage() {
       const players = [];
 
       for (const item of prepared) {
-        const photoUrl = item.row.photo
-          ? await uploadRegistrationPhoto(token, item.row.photo)
-          : null;
+        let photoUrl: string | null = null;
+
+        if (item.row.photo) {
+          const photo = item.row.photo;
+          const cacheKey = `${item.row.key}:${photo.name}:${photo.size}:${photo.lastModified}`;
+          const known = uploaded.current.get(cacheKey);
+
+          if (known) {
+            photoUrl = known;
+          } else {
+            photoUrl = await uploadRegistrationPhoto(token, photo);
+            uploaded.current.set(cacheKey, photoUrl);
+          }
+        }
 
         players.push({
           name: item.name,
@@ -366,6 +381,16 @@ export default function RegisterPage() {
           <Plus size={16} />
           Add another player
         </button>
+
+        <p className="text-xs leading-relaxed text-gray-500">
+          By submitting you confirm you have permission to share these
+          details, and a parent or guardian&apos;s permission for any player
+          under 18. Approved names, shirt numbers and photos appear on the
+          public tournament page.{" "}
+          <Link href="/privacy" className="text-emerald-400 hover:underline">
+            Privacy notice
+          </Link>
+        </p>
 
         <button
           onClick={handleSubmit}

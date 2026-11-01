@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Loader2, Trophy } from "lucide-react";
 
@@ -290,6 +291,11 @@ export default function HomePage() {
             )}
           </div>
         </form>
+        <p className="mt-6 text-center text-xs text-gray-600">
+          <Link href="/privacy" className="hover:text-gray-300">
+            Privacy notice
+          </Link>
+        </p>
       </div>
     </main>
   );

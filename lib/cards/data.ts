@@ -71,6 +71,7 @@ export async function fetchImageDataUri(
 
     const response = await fetch(target, {
       signal: AbortSignal.timeout(3500),
+      redirect: "error",
     });
 
     if (!response.ok) return null;

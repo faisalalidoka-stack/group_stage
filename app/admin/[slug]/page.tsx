@@ -20,6 +20,11 @@ import {
 import { supabase } from "@/lib/supabase";
 import GalleryManager from "@/components/admin/GalleryManager";
 import KnockoutManager from "@/components/admin/KnockoutManager";
+import LiveScoring from "@/components/live/LiveScoring";
+import PublishPanel from "@/components/admin/PublishPanel";
+import AnnouncementsManager from "@/components/admin/AnnouncementsManager";
+import QrAndPrint from "@/components/share/QrAndPrint";
+import ScorekeeperLinks from "@/components/live/ScorekeeperLinks";
 import { knockoutStageName } from "@/lib/knockout";
 import SquadManager from "@/components/squad/SquadManager";
 import RegistrationManager from "@/components/squad/RegistrationManager";
@@ -44,6 +49,8 @@ type Match = {
   location: string | null;
   referee_name: string | null;
   mvp_player_id: string | null;
+  /** "EVENTS" once live scoring has started; the score then comes from goals. Absent until phase8.sql. */
+  scoring_mode?: string;
   /** Absent until phase6.sql has been applied. */
   home_penalties?: number | null;
   away_penalties?: number | null;
@@ -55,6 +62,9 @@ type Goal = {
   match_id: string;
   player_id: string;
   minute: number;
+  /** Absent until phase8.sql has been applied. */
+  own_goal?: boolean;
+  client_id?: string | null;
 };
 
 type Tournament = {
@@ -65,6 +75,8 @@ type Tournament = {
   format: string;
   /** Players per side (5, 7 or 11). Absent until phase4.sql has been applied. */
   match_size?: number;
+  /** Absent until phase9.sql has been applied (then everything is published). */
+  visibility?: "DRAFT" | "PUBLISHED";
   /** Branding. Absent until phase5.sql has been applied. */
   logo_url?: string | null;
   cover_url?: string | null;
@@ -88,6 +100,8 @@ type MatchEditor = {
 type GoalEditor = {
   playerId: string;
   minute: number;
+  ownGoal: boolean;
+  clientId?: string;
 };
 
 export default function AdminPage() {
@@ -117,7 +131,7 @@ export default function AdminPage() {
   const [editingGoals, setEditingGoals] = useState<GoalEditor[]>([]);
 
   const [activeTab, setActiveTab] = useState<
-  "fixtures" | "knockout" | "teams" | "lineups" | "registration" | "share" | "settings" | "gallery"
+  "fixtures" | "live" | "knockout" | "news" | "teams" | "lineups" | "registration" | "share" | "settings" | "gallery"
 >("fixtures");
   const [pendingSubmissions, setPendingSubmissions] = useState(0);
   const teamMap = useMemo(() => {
@@ -305,6 +319,8 @@ export default function AdminPage() {
       matchGoals.map((goal) => ({
         playerId: goal.player_id,
         minute: goal.minute,
+        ownGoal: goal.own_goal ?? false,
+        clientId: goal.client_id ?? undefined,
       }))
     );
 
@@ -332,6 +348,7 @@ export default function AdminPage() {
       {
         playerId: "",
         minute: 1,
+        ownGoal: false,
       },
     ]);
   }
@@ -339,7 +356,7 @@ export default function AdminPage() {
   function updateGoal(
     index: number,
     field: keyof GoalEditor,
-    value: string | number
+    value: string | number | boolean
   ) {
     setEditingGoals((current) =>
       current.map((goal, i) =>
@@ -362,6 +379,48 @@ export default function AdminPage() {
     );
   }
 
+  /** Who a goal counts for: an own goal counts for the other team. */
+  function creditedTeam(
+    match: Match,
+    goal: { playerId: string; ownGoal: boolean }
+  ) {
+    const team = playerMap.get(goal.playerId)?.team_id;
+
+    if (!team) return null;
+    if (!goal.ownGoal) return team;
+
+    return team === match.home_team_id
+      ? match.away_team_id
+      : match.home_team_id;
+  }
+
+  /**
+   * The score the editor will save. For a match that is scored live it is
+   * calculated from the goals, so the two can never disagree.
+   */
+  function editorScores() {
+    if (!editingMatch) return { home: 0, away: 0 };
+
+    if (editingMatch.match.scoring_mode !== "EVENTS") {
+      return {
+        home: editingMatch.homeScore,
+        away: editingMatch.awayScore,
+      };
+    }
+
+    let home = 0;
+    let away = 0;
+
+    for (const goal of editingGoals) {
+      const team = creditedTeam(editingMatch.match, goal);
+
+      if (team === editingMatch.match.home_team_id) home += 1;
+      else if (team === editingMatch.match.away_team_id) away += 1;
+    }
+
+    return { home, away };
+  }
+
   function getMatchPlayers(match: Match) {
     const homePlayers = players.filter(
       (player) => player.team_id === match.home_team_id
@@ -382,6 +441,7 @@ export default function AdminPage() {
 
     try {
       const match = editingMatch.match;
+      const shown = editorScores();
 
       const validGoals = editingGoals.filter(
         (goal) =>
@@ -420,8 +480,8 @@ export default function AdminPage() {
 
       const resultArgs = {
         p_match_id: match.id,
-        p_home: editingMatch.homeScore,
-        p_away: editingMatch.awayScore,
+        p_home: shown.home,
+        p_away: shown.away,
         p_status: editingMatch.status,
         p_location: editingMatch.location.trim() || null,
         p_referee: editingMatch.refereeName.trim() || null,
@@ -432,6 +492,8 @@ export default function AdminPage() {
         p_goals: validGoals.map((goal) => ({
           player_id: goal.playerId,
           minute: goal.minute,
+          own_goal: goal.ownGoal,
+          client_id: goal.clientId ?? null,
         })),
       };
 
@@ -453,8 +515,7 @@ export default function AdminPage() {
         throw new Error(saveError.message);
       }
 
-      const totalScore =
-        editingMatch.homeScore + editingMatch.awayScore;
+      const totalScore = shown.home + shown.away;
 
       await loadDashboard(true);
 
@@ -702,6 +763,16 @@ export default function AdminPage() {
           </button>
 
           <button
+            onClick={() => setActiveTab("live")}
+            className={`whitespace-nowrap border-b-2 px-4 py-3 text-sm font-semibold ${
+              activeTab === "live"
+                ? "border-emerald-400 text-emerald-400"
+                : "border-transparent text-gray-500"
+            }`}
+          >
+            Live scoring
+          </button>
+          <button
             onClick={() => setActiveTab("knockout")}
             className={`whitespace-nowrap border-b-2 px-4 py-3 text-sm font-semibold ${
               activeTab === "knockout"
@@ -759,6 +830,17 @@ export default function AdminPage() {
           </button>
 
           <button
+            onClick={() => setActiveTab("news")}
+            className={`whitespace-nowrap border-b-2 px-4 py-3 text-sm font-semibold ${
+              activeTab === "news"
+                ? "border-emerald-400 text-emerald-400"
+                : "border-transparent text-gray-500"
+            }`}
+          >
+            News
+          </button>
+
+          <button
             onClick={() => setActiveTab("settings")}
             className={`whitespace-nowrap border-b-2 px-4 py-3 text-sm font-semibold ${
               activeTab === "settings"
@@ -780,6 +862,21 @@ export default function AdminPage() {
   Gallery
 </button>
         </div>
+
+        {tournament.visibility === "DRAFT" && (
+          <div className="mt-6">
+            <PublishPanel
+              compact
+              tournamentId={tournament.id}
+              visibility="DRAFT"
+              onChanged={(visibility) =>
+                setTournament((current) =>
+                  current ? { ...current, visibility } : current
+                )
+              }
+            />
+          </div>
+        )}
 
         {activeTab === "fixtures" && (
           <section className="mt-6 space-y-8">
@@ -915,7 +1012,8 @@ export default function AdminPage() {
                                   >
                                     {getPlayerName(
                                       goal.player_id
-                                    )}{" "}
+                                    )}
+                                    {goal.own_goal ? " (OG)" : ""}{" "}
                                     <span className="text-gray-600">
                                       {goal.minute}&apos;
                                     </span>
@@ -954,6 +1052,17 @@ export default function AdminPage() {
           </section>
         )}
 
+        {activeTab === "live" && (
+          <section className="mt-6 space-y-6">
+            <LiveScoring
+              tournamentId={tournament.id}
+              isOwner
+              onChanged={() => loadDashboard(true)}
+            />
+            <ScorekeeperLinks tournamentId={tournament.id} />
+          </section>
+        )}
+
         {activeTab === "knockout" && (
           <KnockoutManager
             tournamentId={tournament.id}
@@ -989,24 +1098,52 @@ export default function AdminPage() {
         )}
 
         {activeTab === "share" && (
-          <ShareCentre
-            tournamentName={tournament.name}
-            slug={tournament.public_slug}
-            teams={teams}
-            matches={matches}
+          <>
+            <ShareCentre
+              tournamentName={tournament.name}
+              slug={tournament.public_slug}
+              teams={teams}
+              matches={matches}
+            />
+            <div className="mt-6">
+              <QrAndPrint
+                slug={tournament.public_slug}
+                published={tournament.visibility !== "DRAFT"}
+              />
+            </div>
+          </>
+        )}
+
+        {activeTab === "news" && (
+          <AnnouncementsManager
+            tournamentId={tournament.id}
+            published={tournament.visibility !== "DRAFT"}
           />
         )}
 
         {activeTab === "settings" && (
-          <TournamentSettings
-            tournamentId={tournament.id}
-            tournament={tournament}
-            onChange={(patch) =>
-              setTournament((current) =>
-                current ? { ...current, ...patch } : current
-              )
-            }
-          />
+          <>
+            <div className="mt-6">
+              <PublishPanel
+                tournamentId={tournament.id}
+                visibility={tournament.visibility ?? "PUBLISHED"}
+                onChanged={(visibility) =>
+                  setTournament((current) =>
+                    current ? { ...current, visibility } : current
+                  )
+                }
+              />
+            </div>
+            <TournamentSettings
+              tournamentId={tournament.id}
+              tournament={tournament}
+              onChange={(patch) =>
+                setTournament((current) =>
+                  current ? { ...current, ...patch } : current
+                )
+              }
+            />
+          </>
         )}
 
         {activeTab === "registration" && (
@@ -1063,7 +1200,8 @@ export default function AdminPage() {
                 <input
                   type="number"
                   min="0"
-                  value={editingMatch.homeScore}
+                  value={editorScores().home}
+                  readOnly={editingMatch.match.scoring_mode === "EVENTS"}
                   onChange={(e) =>
                     setEditingMatch((current) =>
                       current
@@ -1089,7 +1227,8 @@ export default function AdminPage() {
                 <input
                   type="number"
                   min="0"
-                  value={editingMatch.awayScore}
+                  value={editorScores().away}
+                  readOnly={editingMatch.match.scoring_mode === "EVENTS"}
                   onChange={(e) =>
                     setEditingMatch((current) =>
                       current
@@ -1107,6 +1246,13 @@ export default function AdminPage() {
                 />
               </div>
             </div>
+
+            {editingMatch.match.scoring_mode === "EVENTS" && (
+              <p className="mt-3 text-xs text-emerald-400/80">
+                This match was scored live, so the score is calculated from
+                the goals below (own goals count for the other team).
+              </p>
+            )}
 
             <div className="mt-5">
               <label className="mb-2 block text-xs text-gray-500">
@@ -1210,7 +1356,7 @@ export default function AdminPage() {
             {/* Penalty shootout (knockout matches that end level) */}
             {editingMatch.match.stage !== "GROUP" &&
               editingMatch.status === "FINISHED" &&
-              editingMatch.homeScore === editingMatch.awayScore && (
+              editorScores().home === editorScores().away && (
                 <div className="mt-5 rounded-xl border border-yellow-400/20 bg-yellow-400/10 p-4">
                   <p className="text-sm font-semibold text-yellow-200">
                     Level after full time: enter the penalty shootout
@@ -1310,6 +1456,18 @@ export default function AdminPage() {
                         </option>
                       ))}
                     </select>
+
+                    <label className="flex shrink-0 items-center gap-1.5 rounded-xl border border-white/10 px-2.5 text-xs text-gray-400">
+                      <input
+                        type="checkbox"
+                        checked={goal.ownGoal}
+                        onChange={(e) =>
+                          updateGoal(index, "ownGoal", e.target.checked)
+                        }
+                        className="h-3.5 w-3.5 accent-emerald-500"
+                      />
+                      OG
+                    </label>
 
                     <input
                       type="number"

@@ -26,6 +26,8 @@ type TournamentRow = {
   public_slug: string;
   created_at: string;
   archived_at: string | null;
+  /** Absent until phase9.sql has been applied (then everything is public). */
+  visibility?: "DRAFT" | "PUBLISHED";
 };
 
 type Stats = {
@@ -120,7 +122,11 @@ export default function DashboardPage() {
     await navigator.clipboard.writeText(
       `${getSiteUrl()}/t/${row.public_slug}`
     );
-    setSuccess(`Link for "${row.name}" copied.`);
+    setSuccess(
+      row.visibility === "DRAFT"
+        ? `Link for "${row.name}" copied. It will not open for others until you publish.`
+        : `Link for "${row.name}" copied.`
+    );
     setError("");
   }
 
@@ -309,7 +315,14 @@ export default function DashboardPage() {
                   key={row.id}
                   className="rounded-2xl border border-white/10 bg-white/[0.03] p-5"
                 >
-                  <h2 className="text-lg font-bold">{row.name}</h2>
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-lg font-bold">{row.name}</h2>
+                    {row.visibility === "DRAFT" && (
+                      <span className="rounded-full bg-yellow-400/15 px-2.5 py-0.5 text-[11px] font-bold text-yellow-200">
+                        DRAFT
+                      </span>
+                    )}
+                  </div>
                   <p className="mt-1 text-xs text-gray-500">
                     Created{" "}
                     {new Date(row.created_at).toLocaleDateString([], {

@@ -26,7 +26,10 @@ export default function AuthCallbackPage() {
 
     const next = params.get("next");
     const destination =
-      next && next.startsWith("/") && !next.startsWith("//")
+      next &&
+      next.startsWith("/") &&
+      !next.startsWith("//") &&
+      !next.includes("\\")
         ? next
         : "/dashboard";
 

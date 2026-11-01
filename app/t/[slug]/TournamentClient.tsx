@@ -19,6 +19,7 @@ import {
   Trophy,
   Users,
   X,
+  Megaphone,
 } from "lucide-react";
 
 import { supabase } from "@/lib/supabase";
@@ -100,11 +101,20 @@ type MatchRow = {
   bracket_slot?: number | null;
 };
 
+type NewsRow = {
+  id: string;
+  title: string | null;
+  body: string;
+  pinned: boolean;
+  created_at: string;
+};
+
 type GoalRow = {
   id: string;
   match_id: string;
   player_id: string;
   minute: number;
+  own_goal?: boolean | null;
 };
 
 type GalleryRow = {
@@ -354,6 +364,7 @@ export default function TournamentClient({
     useState<GalleryImage[]>([]);
 
   const [shareOpen, setShareOpen] = useState(false);
+  const [announcements, setAnnouncements] = useState<NewsRow[]>([]);
   const [lineups, setLineups] = useState<LineupRow[]>([]);
   const [lineupRows, setLineupRows] = useState<LineupPlayerRow[]>([]);
   const [openLineupMatchId, setOpenLineupMatchId] = useState<string | null>(
@@ -528,6 +539,7 @@ export default function TournamentClient({
             matchId: row.match_id,
             playerId: row.player_id,
             minute: row.minute,
+            ownGoal: row.own_goal ?? false,
           })
         );
       }
@@ -561,10 +573,23 @@ export default function TournamentClient({
         }
       }
 
+      // Announcements are optional: a failure here (for example phase9.sql not
+      // applied yet) must never break the public page.
+      const newsResult = await supabase
+        .from("announcements")
+        .select("id, title, body, pinned, created_at")
+        .eq("tournament_id", tournament.id)
+        .order("pinned", { ascending: false })
+        .order("created_at", { ascending: false })
+        .limit(20);
+
       if (!mounted) {
         return;
       }
 
+      setAnnouncements(
+        newsResult.error ? [] : ((newsResult.data ?? []) as NewsRow[])
+      );
       setLineups(mappedLineups);
       setLineupRows(mappedLineupRows);
       setTournament(tournament);
@@ -635,6 +660,16 @@ export default function TournamentClient({
           event: "*",
           schema: "public",
           table: "lineups",
+          filter: `tournament_id=eq.${tournamentId}`,
+        },
+        scheduleReload
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "announcements",
           filter: `tournament_id=eq.${tournamentId}`,
         },
         scheduleReload
@@ -717,6 +752,9 @@ export default function TournamentClient({
       >();
 
       for (const goal of goals) {
+        // Own goals count on the scoreboard, never as a player's goals.
+        if (goal.ownGoal) continue;
+
         counts.set(
           goal.playerId,
           (counts.get(goal.playerId) ?? 0) + 1
@@ -878,6 +916,13 @@ export default function TournamentClient({
             {error ??
               "This tournament could not be found."}
           </p>
+
+          {error === "Tournament not found." && (
+            <p className="mt-2 text-xs text-slate-400">
+              Check the link. If you were expecting it, the organiser may not
+              have published it yet.
+            </p>
+          )}
         </div>
       </main>
     );
@@ -987,6 +1032,8 @@ export default function TournamentClient({
           },
         ]}
       />
+
+      {announcements.length > 0 && <NewsBlock items={announcements} />}
 
       <nav className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4">
@@ -1649,6 +1696,53 @@ function MatchCard({
         </Link>
       </div>
     </div>
+  );
+}
+
+function NewsBlock({ items }: { items: NewsRow[] }) {
+  const [showAll, setShowAll] = useState(false);
+  const shown = showAll ? items : items.slice(0, 3);
+
+  return (
+    <section className="mx-auto max-w-6xl px-4 pt-6">
+      <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 sm:p-5">
+        <div className="flex items-center gap-2 text-amber-800">
+          <Megaphone className="h-4 w-4" />
+          <h2 className="text-sm font-bold uppercase tracking-wide">News</h2>
+        </div>
+        <div className="mt-3 space-y-4">
+          {shown.map((item) => (
+            <article key={item.id}>
+              {item.pinned && (
+                <p className="text-[11px] font-bold uppercase tracking-wide text-amber-700">
+                  Pinned
+                </p>
+              )}
+              {item.title && (
+                <h3 className="font-bold text-slate-900">{item.title}</h3>
+              )}
+              <p className="whitespace-pre-wrap text-sm text-slate-700">
+                {item.body}
+              </p>
+              <p className="mt-1 text-xs text-slate-400">
+                {new Date(item.created_at).toLocaleString([], {
+                  dateStyle: "medium",
+                  timeStyle: "short",
+                })}
+              </p>
+            </article>
+          ))}
+        </div>
+        {items.length > 3 && (
+          <button
+            onClick={() => setShowAll((value) => !value)}
+            className="mt-3 text-sm font-semibold text-amber-800 hover:underline"
+          >
+            {showAll ? "Show fewer" : `Show all ${items.length}`}
+          </button>
+        )}
+      </div>
+    </section>
   );
 }
 

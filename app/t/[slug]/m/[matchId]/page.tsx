@@ -126,12 +126,24 @@ export default async function MatchPage({ params }: Props) {
     ? `${home.name} ${match.home_score}-${match.away_score} ${away.name} (${tournament.name})`
     : `${home.name} vs ${away.name}${kickoff ? `, ${kickoff}` : ""} (${tournament.name})`;
 
+  // An own goal is listed under the team it counts for, marked "OG".
   const goalList = (teamId: string) =>
     goals
-      .filter((g) => playerById.get(g.player_id)?.team_id === teamId)
+      .filter((g) => {
+        const own = playerById.get(g.player_id)?.team_id;
+        const credited = g.own_goal
+          ? own === home.id
+            ? away.id
+            : home.id
+          : own;
+
+        return credited === teamId;
+      })
       .map((g) => ({
         id: g.id as string,
-        name: playerById.get(g.player_id)?.name as string,
+        name: `${playerById.get(g.player_id)?.name as string}${
+          g.own_goal ? " (OG)" : ""
+        }`,
         minute: g.minute as number | null,
       }));
 

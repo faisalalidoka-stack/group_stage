@@ -81,6 +81,8 @@ export interface Goal {
   matchId: string;
   playerId: string;
   minute: number;
+  /** An own goal counts for the other team and is not a player's goal. */
+  ownGoal?: boolean;
 }
 
 export interface GalleryImage {
