@@ -291,7 +291,10 @@ export default function HomePage() {
             )}
           </div>
         </form>
-        <p className="mt-6 text-center text-xs text-gray-600">
+                <p className="mt-6 flex items-center justify-center gap-4 text-xs text-gray-600">
+          <Link href="/about" className="hover:text-gray-300">
+            About
+          </Link>
           <Link href="/privacy" className="hover:text-gray-300">
             Privacy notice
           </Link>
