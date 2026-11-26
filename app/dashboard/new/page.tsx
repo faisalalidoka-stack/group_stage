@@ -139,14 +139,14 @@ export default function NewTournamentPage() {
 
   if (authLoading) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#07090d]">
+      <main className="flex min-h-screen items-center justify-center bg-[#070B14]">
         <Loader2 size={22} className="animate-spin text-gray-400" />
       </main>
     );
   }
 
   return (
-    <main className="min-h-screen bg-[#07090d] px-4 py-8 text-white">
+    <main className="min-h-screen bg-[#070B14] px-4 py-8 text-white">
       <div className="mx-auto max-w-2xl">
         <button
           onClick={() => router.push("/dashboard")}

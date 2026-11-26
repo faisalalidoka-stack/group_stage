@@ -51,7 +51,7 @@ export default function AuthCallbackPage() {
   }, [router]);
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#07090d] text-white">
+    <main className="flex min-h-screen items-center justify-center bg-[#070B14] text-white">
       <div className="flex items-center gap-3 text-gray-400">
         <Loader2 size={22} className="animate-spin" />
         Signing you in...

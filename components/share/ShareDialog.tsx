@@ -49,27 +49,27 @@ export default function ShareDialog({
       onClick={onClose}
     >
       <div
-        className="max-h-full w-full max-w-md overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl"
+        className="max-h-full w-full max-w-md overflow-y-auto rounded-2xl bg-[#0F1524] p-5 shadow-2xl"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3">
-          <h2 className="text-lg font-bold text-slate-900">{title}</h2>
+          <h2 className="text-lg font-bold text-white">{title}</h2>
           <button
             onClick={onClose}
             aria-label="Close"
-            className="rounded-lg p-1 text-slate-500 hover:bg-slate-100"
+            className="rounded-lg p-1 text-slate-400 hover:bg-white/5"
           >
             <X size={20} />
           </button>
         </div>
 
-        <div className="relative mt-4 flex aspect-square items-center justify-center overflow-hidden rounded-xl bg-slate-100">
+        <div className="relative mt-4 flex aspect-square items-center justify-center overflow-hidden rounded-xl bg-white/5">
           {loading && (
             <Loader2 size={24} className="absolute animate-spin text-slate-400" />
           )}
 
           {failedHref === previewHref ? (
-            <p className="px-6 text-center text-sm text-slate-500">
+            <p className="px-6 text-center text-sm text-slate-400">
               The preview could not be generated right now.
             </p>
           ) : (

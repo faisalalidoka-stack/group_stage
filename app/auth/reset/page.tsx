@@ -56,7 +56,7 @@ export default function ResetPasswordPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#07090d] px-4 text-white">
+    <main className="flex min-h-screen items-center justify-center bg-[#070B14] px-4 text-white">
       <div className="w-full max-w-md rounded-2xl border border-white/10 bg-white/[0.03] p-6">
         <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-500 text-black">
           <Trophy size={22} />

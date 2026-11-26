@@ -77,6 +77,8 @@ type Tournament = {
   match_size?: number;
   /** Absent until phase9.sql has been applied (then everything is published). */
   visibility?: "DRAFT" | "PUBLISHED";
+  /** Listed on /explore. Absent until phase10.sql has been applied. */
+  listed?: boolean;
   /** Branding. Absent until phase5.sql has been applied. */
   logo_url?: string | null;
   cover_url?: string | null;
@@ -581,7 +583,7 @@ export default function AdminPage() {
 
   if (loading) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#07090d] text-white">
+      <main className="flex min-h-screen items-center justify-center bg-[#070B14] text-white">
         <div className="flex items-center gap-3 text-gray-400">
           <Loader2
             size={22}
@@ -595,7 +597,7 @@ export default function AdminPage() {
 
   if (denied) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#07090d] px-4 text-white">
+      <main className="flex min-h-screen items-center justify-center bg-[#070B14] px-4 text-white">
         <div className="w-full max-w-md rounded-2xl border border-red-400/20 bg-red-400/10 p-6 text-center">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-red-400/10 text-red-400">
             <X size={24} />
@@ -620,7 +622,7 @@ export default function AdminPage() {
 
   if (!tournament) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#07090d] px-4 text-white">
+      <main className="flex min-h-screen items-center justify-center bg-[#070B14] px-4 text-white">
         <div className="rounded-2xl border border-red-400/20 bg-red-400/10 p-6 text-center">
           <p className="font-semibold">
             Tournament not found
@@ -637,7 +639,7 @@ export default function AdminPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#07090d] text-white">
+    <main className="min-h-screen bg-[#070B14] text-white">
       <header className="border-b border-white/10">
         <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -1130,6 +1132,12 @@ export default function AdminPage() {
                 onChanged={(visibility) =>
                   setTournament((current) =>
                     current ? { ...current, visibility } : current
+                  )
+                }
+                listed={tournament.listed ?? false}
+                onListedChanged={(listed) =>
+                  setTournament((current) =>
+                    current ? { ...current, listed } : current
                   )
                 }
               />

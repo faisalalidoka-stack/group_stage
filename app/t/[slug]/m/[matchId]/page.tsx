@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, Clock3, MapPin } from "lucide-react";
 
 import LineupView from "@/components/lineup/LineupView";
+import SiteBar from "@/components/brand/SiteBar";
 import ShareBar from "@/components/share/ShareBar";
 import {
   cardKit,
@@ -89,7 +90,7 @@ function Crest({ team }: { team: TeamRow }) {
     <img
       src={team.logo_url}
       alt=""
-      className="h-20 w-20 rounded-full bg-white object-cover sm:h-24 sm:w-24"
+      className="h-20 w-20 rounded-full bg-[#0F1524] object-cover sm:h-24 sm:w-24"
       style={{ border: `4px solid ${kit.secondary}` }}
     />
   ) : (
@@ -151,8 +152,9 @@ export default async function MatchPage({ params }: Props) {
   const awayGoals = goalList(away.id);
 
   return (
-    <main className="min-h-screen bg-slate-50 text-slate-900">
-      <header className="bg-slate-950 text-white">
+    <main className="min-h-screen bg-[#070B14] text-white">
+      <SiteBar />
+      <header className="bg-[#0B1020] text-white">
         <div className="mx-auto max-w-3xl px-4 py-6 sm:py-8">
           <Link
             href={`/t/${slug}`}
@@ -183,7 +185,7 @@ export default async function MatchPage({ params }: Props) {
                   {match.home_score} - {match.away_score}
                 </p>
               ) : (
-                <p className="text-2xl font-black text-slate-500 sm:text-4xl">
+                <p className="text-2xl font-black text-slate-400 sm:text-4xl">
                   VS
                 </p>
               )}
@@ -227,8 +229,8 @@ export default async function MatchPage({ params }: Props) {
 
       <div className="mx-auto max-w-3xl space-y-6 px-4 py-6">
         {played && (homeGoals.length > 0 || awayGoals.length > 0 || mvp) && (
-          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <h2 className="text-sm font-bold uppercase tracking-wide text-slate-500">
+          <section className="rounded-2xl border border-white/10 bg-[#0F1524] p-5 shadow-sm">
+            <h2 className="text-sm font-bold uppercase tracking-wide text-slate-400">
               Match events
             </h2>
 
@@ -260,7 +262,7 @@ export default async function MatchPage({ params }: Props) {
             </div>
 
             {mvp && (
-              <p className="mt-4 border-t border-slate-100 pt-3 text-sm">
+              <p className="mt-4 border-t border-white/5 pt-3 text-sm">
                 <span className="font-bold">Player of the match:</span>{" "}
                 {mvp.name}
               </p>
@@ -268,8 +270,8 @@ export default async function MatchPage({ params }: Props) {
           </section>
         )}
 
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <h2 className="text-sm font-bold uppercase tracking-wide text-slate-500">
+        <section className="rounded-2xl border border-white/10 bg-[#0F1524] p-5 shadow-sm">
+          <h2 className="text-sm font-bold uppercase tracking-wide text-slate-400">
             Lineups
           </h2>
 
@@ -283,15 +285,15 @@ export default async function MatchPage({ params }: Props) {
                 theme="light"
               />
             ) : (
-              <p className="text-sm text-slate-500">
+              <p className="text-sm text-slate-400">
                 Lineups have not been published yet.
               </p>
             )}
           </div>
         </section>
 
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <h2 className="text-sm font-bold uppercase tracking-wide text-slate-500">
+        <section className="rounded-2xl border border-white/10 bg-[#0F1524] p-5 shadow-sm">
+          <h2 className="text-sm font-bold uppercase tracking-wide text-slate-400">
             Share this match
           </h2>
 

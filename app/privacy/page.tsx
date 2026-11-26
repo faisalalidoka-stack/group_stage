@@ -10,7 +10,7 @@ const CONTACT = process.env.NEXT_PUBLIC_CONTACT_EMAIL?.trim();
 
 export default function PrivacyPage() {
   return (
-    <main className="min-h-screen bg-[#07090d] px-4 py-10 text-gray-300">
+    <main className="min-h-screen bg-[#070B14] px-4 py-10 text-gray-300">
       <article className="mx-auto max-w-2xl space-y-6 text-sm leading-relaxed">
         <Link href="/" className="text-emerald-400 hover:underline">
           &larr; Group Stage

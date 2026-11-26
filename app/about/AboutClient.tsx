@@ -273,6 +273,7 @@ export default function AboutClient() {
             <a href="#features">Features</a>
             <a href="#present">Preview</a>
             <a href="#stories">Who it&rsquo;s for</a>
+            <Link href="/explore">Explore</Link>
             <a href="#cta">Get started</a>
           </nav>
           <div className="ab-nav-actions">

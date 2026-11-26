@@ -1,26 +1,89 @@
 @import "tailwindcss";
 
+/*
+ * Group Stage design tokens.
+ * One look for the whole app: deep navy surfaces, indigo brand, lime accent.
+ * Change a value here and every page follows.
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --gs-bg: #070b14;          /* page background */
+  --gs-surface: #0f1524;     /* cards and panels */
+  --gs-surface-2: #161d30;   /* raised / hover surfaces */
+  --gs-border: rgb(255 255 255 / 0.1);
+  --gs-text: #ffffff;
+  --gs-muted: #94a3b8;
+  --gs-brand: #5b42ff;       /* indigo */
+  --gs-accent: #ddf932;      /* lime */
+  --background: var(--gs-bg);
+  --foreground: var(--gs-text);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+@theme {
+  /* Brand colours as utilities: bg-brand, text-accent, bg-surface ... */
+  --color-brand: #5b42ff;
+  --color-brand-soft: #8f7dff;
+  --color-accent: #ddf932;
+  --color-surface: #0f1524;
+  --color-surface-2: #161d30;
+  --color-ink: #070b14;
+
+  /*
+   * The app was written with the "emerald" scale for its accent. Re-pointing
+   * that scale to the brand lime keeps every existing page on-brand without
+   * editing each file. Light steps stay light, so text-emerald-400 on a dark
+   * page is lime and bg-emerald-500 buttons are lime with dark text.
+   */
+  --color-emerald-50: #fbfee6;
+  --color-emerald-100: #f5fcb8;
+  --color-emerald-200: #effa8c;
+  --color-emerald-300: #eafb6f;
+  --color-emerald-400: #e4fa4f;
+  --color-emerald-500: #ddf932;
+  --color-emerald-600: #c3de15;
+  --color-emerald-700: #9db10f;
+  --color-emerald-800: #6f7d0b;
+  --color-emerald-900: #4a5408;
+  --color-emerald-950: #2a3004;
+}
+
+html {
+  color-scheme: dark;
+  background: var(--gs-bg);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--gs-bg);
+  color: var(--gs-text);
+  font-family: var(--font-sans);
+}
+
+::selection {
+  background: var(--gs-accent);
+  color: #070b14;
+}
+
+:focus-visible {
+  outline: 2px solid var(--gs-accent);
+  outline-offset: 2px;
+}
+
+/* Thin, dark scrollbars to match the surfaces. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 0.2) transparent;
+}
+
+@media print {
+  html,
+  body {
+    background: #fff;
+    color: #000;
+  }
 }

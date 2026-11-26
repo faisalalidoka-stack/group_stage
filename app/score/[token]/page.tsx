@@ -54,7 +54,7 @@ export default function ScorekeeperPage() {
   }, [token]);
 
   return (
-    <main className="min-h-screen bg-[#07090d] px-4 py-6 text-white">
+    <main className="min-h-screen bg-[#070B14] px-4 py-6 text-white">
       <div className="mx-auto max-w-xl">
         <div className="mb-5 flex items-center gap-2">
           <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-500 text-black">

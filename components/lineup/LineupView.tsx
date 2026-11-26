@@ -61,11 +61,11 @@ export default function LineupView({
 }: LineupViewProps) {
   const dark = theme === "dark";
 
-  const muted = dark ? "text-gray-400" : "text-slate-500";
-  const strong = dark ? "text-white" : "text-slate-900";
+  const muted = dark ? "text-gray-400" : "text-slate-400";
+  const strong = dark ? "text-white" : "text-white";
   const panel = dark
     ? "border-white/10 bg-white/[0.03]"
-    : "border-slate-200 bg-white";
+    : "border-white/10 bg-[#0F1524]";
 
   const both = home && away;
 

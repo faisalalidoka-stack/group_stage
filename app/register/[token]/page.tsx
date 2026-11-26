@@ -208,7 +208,7 @@ export default function RegisterPage() {
   }
 
   const shell = (children: React.ReactNode) => (
-    <main className="min-h-screen bg-[#07090d] px-4 py-8 text-white">
+    <main className="min-h-screen bg-[#070B14] px-4 py-8 text-white">
       <div className="mx-auto max-w-2xl">
         <div className="mb-6 flex items-center gap-2">
           <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-500 text-black">

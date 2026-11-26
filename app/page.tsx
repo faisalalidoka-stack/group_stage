@@ -162,7 +162,7 @@ export default function HomePage() {
 
   if (checking) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#07090d] text-white">
+      <main className="flex min-h-screen items-center justify-center bg-[#070B14] text-white">
         <Loader2 size={22} className="animate-spin text-gray-400" />
       </main>
     );
@@ -176,7 +176,7 @@ export default function HomePage() {
         : "Reset your password";
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#07090d] px-4 py-10 text-white">
+    <main className="flex min-h-screen items-center justify-center bg-[#070B14] px-4 py-10 text-white">
       <div className="w-full max-w-md">
         <div className="mb-8 text-center">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-500 text-black">
@@ -291,7 +291,10 @@ export default function HomePage() {
             )}
           </div>
         </form>
-                <p className="mt-6 flex items-center justify-center gap-4 text-xs text-gray-600">
+        <p className="mt-6 flex items-center justify-center gap-4 text-xs text-gray-600">
+          <Link href="/explore" className="hover:text-gray-300">
+            Explore
+          </Link>
           <Link href="/about" className="hover:text-gray-300">
             About
           </Link>
